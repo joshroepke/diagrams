@@ -3,7 +3,7 @@ from pathlib import Path
 from diagrams import Cluster, Diagram, Edge
 from diagrams.aws.compute import EKS
 from diagrams.aws.network import VPC
-from diagrams.k8s.compute import Deploy
+from diagrams.k8s.compute import Deploy, Job
 from diagrams.k8s.storage import PV
 from diagrams.onprem.ci import GithubActions
 from diagrams.onprem.compute import Server
@@ -55,6 +55,9 @@ with Diagram(
                         converters = Deploy("converters")
                         api = Deploy("api")
 
+                    with Cluster("Jobs"):
+                        mongo_migrator = Job("mongo-db-migrator")
+
                     with Cluster("Persistent Volumes (EBS-backed)"):
                         rabbit_pv = PV("rabbitmq-pv")
                         mongo_pv = PV("mongodb-pv")
@@ -77,6 +80,7 @@ with Diagram(
     converters >> [mongodb, postgres, mysql]
     api >> [mongodb, postgres, mysql]
     api >> Edge(label="connect") >> kafka_server
+    mongo_migrator >> Edge(label="connect") >> mongodb
 
     rabbitmq >> rabbit_pv
     mongodb >> mongo_pv
