@@ -1,6 +1,8 @@
+from pathlib import Path
+
 from diagrams import Cluster, Diagram, Edge
 from diagrams.aws.compute import EKS
-from diagrams.aws.network import ALB, InternetGateway, NATGateway, VPC
+from diagrams.aws.network import VPC
 from diagrams.aws.storage import EBS
 from diagrams.k8s.compute import Deploy
 from diagrams.onprem.ci import GithubActions
@@ -19,12 +21,14 @@ graph_attr = {
     "ranksep": "1.0",
 }
 
+filename = str(Path(__file__).with_suffix(""))
+
 with Diagram(
     "AWS Platform Architecture",
     show=False,
     direction="TB",
     graph_attr=graph_attr,
-    filename="aws_platform",
+    filename=filename,
 ):
     with Cluster("External"):
         github = Github("GitHub")
@@ -32,12 +36,6 @@ with Diagram(
 
     with Cluster("AWS ca-central-1"):
         with Cluster("VPC"):
-            igw = InternetGateway("Internet Gateway")
-
-            with Cluster("Public Subnet"):
-                nat = NATGateway("NAT Gateway")
-                alb = ALB("Application Load Balancer")
-
             with Cluster("Private Subnet"):
                 with Cluster("EKS Cluster"):
                     eks = EKS("EKS Control Plane")
@@ -70,14 +68,9 @@ with Diagram(
 
     github >> Edge(label="push") >> actions
     github >> Edge(label="jobs") >> arc
-    actions >> Edge(label="infrastructure provisioning") >> igw
-    alb >> Edge(style="invis") >> arc
+    actions >> Edge(label="infrastructure provisioning") >> eks
     arc >> Edge(label="image / manifest update") >> argocd
     argocd >> Edge(label="sync") >> [listeners, converters, api]
-
-    igw >> Edge(label="ingress") >> alb
-    alb >> Edge(label="ingress") >> api
-    nat >> Edge(label="egress") >> igw
 
     listeners >> Edge(label="publish") >> rabbitmq
     rabbitmq >> Edge(label="consume") >> converters

@@ -5,6 +5,13 @@
 *.tfstate
 *.tfstate.*
 
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.gv
+
+
 # Crash log files
 crash.log
 
