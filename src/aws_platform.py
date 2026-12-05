@@ -3,8 +3,8 @@ from pathlib import Path
 from diagrams import Cluster, Diagram, Edge
 from diagrams.aws.compute import EKS
 from diagrams.aws.network import VPC
-from diagrams.aws.storage import EBS
 from diagrams.k8s.compute import Deploy
+from diagrams.k8s.storage import PV
 from diagrams.onprem.ci import GithubActions
 from diagrams.onprem.compute import Server
 from diagrams.onprem.database import Mongodb, Mysql, Postgresql
@@ -55,16 +55,16 @@ with Diagram(
                         converters = Deploy("converters")
                         api = Deploy("api")
 
+                    with Cluster("Persistent Volumes (EBS-backed)"):
+                        rabbit_pv = PV("rabbitmq-pv")
+                        mongo_pv = PV("mongodb-pv")
+                        postgres_pv = PV("postgresql-pv")
+                        mysql_pv = PV("mysql-pv")
+
             with Cluster("Isolated Subnet"):
                 with Cluster("Apache Kafka Cluster"):
                     kafka = Kafka("Kafka")
                     kafka_server = Server("Kafka Server")
-
-                with Cluster("EBS Volumes"):
-                    rabbit_ebs = EBS("RabbitMQ")
-                    mongo_ebs = EBS("MongoDB")
-                    postgres_ebs = EBS("PostgreSQL")
-                    mysql_ebs = EBS("MySQL")
 
     github >> Edge(label="push") >> actions
     github >> Edge(label="jobs") >> arc
@@ -78,7 +78,7 @@ with Diagram(
     api >> [mongodb, postgres, mysql]
     api >> Edge(label="connect") >> kafka_server
 
-    rabbitmq >> rabbit_ebs
-    mongodb >> mongo_ebs
-    postgres >> postgres_ebs
-    mysql >> mysql_ebs
+    rabbitmq >> rabbit_pv
+    mongodb >> mongo_pv
+    postgres >> postgres_pv
+    mysql >> mysql_pv
