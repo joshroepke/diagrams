@@ -51,8 +51,8 @@ with Diagram(
                         mysql = Mysql("MySQL")
 
                     with Cluster("Deployments"):
-                        listeners = Deploy("listeners")
-                        converters = Deploy("converters")
+                        api_listeners = Deploy("api-listeners")
+                        api_converters = Deploy("api-converters")
                         api = Deploy("api")
 
                     with Cluster("Jobs"):
@@ -73,11 +73,11 @@ with Diagram(
     github >> Edge(label="jobs") >> arc
     actions >> Edge(label="infrastructure provisioning") >> eks
     arc >> Edge(label="image / manifest update") >> argocd
-    argocd >> Edge(label="sync") >> [listeners, converters, api]
+    argocd >> Edge(label="sync") >> [api_listeners, api_converters, api]
 
-    listeners >> Edge(label="publish") >> rabbitmq
-    rabbitmq >> Edge(label="consume") >> converters
-    converters >> [mongodb, postgres, mysql]
+    api_listeners >> Edge(label="publish") >> rabbitmq
+    rabbitmq >> Edge(label="consume") >> api_converters
+    api_converters >> [mongodb, postgres, mysql]
     api >> [mongodb, postgres, mysql]
     api >> Edge(label="connect") >> kafka_server
     mongo_migrator >> Edge(label="connect") >> mongodb
