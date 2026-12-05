@@ -53,7 +53,7 @@ with Diagram(
                     with Cluster("Deployments"):
                         api_listeners = Deploy("api-listeners")
                         api_converters = Deploy("api-converters")
-                        api = Deploy("api")
+                        web = Deploy("web")
 
                     with Cluster("Jobs"):
                         mongo_migrator = Job("mongo-db-migrator")
@@ -73,13 +73,13 @@ with Diagram(
     github >> Edge(label="jobs") >> arc
     actions >> Edge(label="infrastructure provisioning") >> eks
     arc >> Edge(label="image / manifest update") >> argocd
-    argocd >> Edge(label="sync") >> [api_listeners, api_converters, api]
+    argocd >> Edge(label="sync") >> [api_listeners, api_converters, web]
 
     api_listeners >> Edge(label="publish") >> rabbitmq
     rabbitmq >> Edge(label="consume") >> api_converters
     api_converters >> [mongodb, postgres, mysql]
-    api >> [mongodb, postgres, mysql]
-    api >> Edge(label="connect") >> kafka_server
+    web >> [mongodb, postgres, mysql]
+    web >> Edge(label="connect") >> kafka_server
     mongo_migrator >> Edge(label="connect") >> mongodb
 
     rabbitmq >> rabbit_pv
